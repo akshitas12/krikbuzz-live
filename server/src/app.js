@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import { requireAdmin, requireAuth } from './middleware/auth.js';
+import authRoutes from './routes/auth.js';
 
 const app = express();
 
@@ -8,6 +10,24 @@ app.use(express.json({ limit: '10kb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
+});
+
+app.use('/api/auth', authRoutes);
+
+app.get('/api/me', requireAuth, (req, res) => {
+  const { id, email, name, role } = req.user;
+  res.json({ user: { id, email, name, role } });
+});
+
+app.get('/api/admin/ping', requireAuth, requireAdmin, (req, res) => {
+  res.json({ message: 'Hello, admin' });
+});
+
+app.use((error, req, res, next) => {
+  const status = error.status || 500;
+  if (status === 500) console.error(error);
+  const message = status === 500 ? 'Something went wrong' : 'Invalid request';
+  res.status(status).json({ error: { code: 'ERROR', message } });
 });
 
 export default app;
