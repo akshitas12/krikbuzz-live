@@ -1,5 +1,10 @@
-// The public shape of a ball, used by REST now and WebSocket later
+import { formatOvers } from '../engine/scoring.js';
+import { TEAMS } from './teams.js';
+
+// The public shape of a ball, used by REST and WebSocket
 export function formatBall(ball) {
+  const legalBalls = (ball.over - 1) * 6 + ball.ballInOver - (ball.isLegal ? 0 : 1);
+
   return {
     type: 'ball',
     seq: ball.seq,
@@ -16,6 +21,13 @@ export function formatBall(ball) {
     striker: { name: ball.strikerName },
     nonStriker: { name: ball.nonStrikerName },
     bowler: { name: ball.bowlerName },
-    score: { runs: ball.totalRuns, wickets: ball.totalWickets },
+    score: {
+      battingTeam: TEAMS[ball.inningsNo - 1].name,
+      runs: ball.totalRuns,
+      wickets: ball.totalWickets,
+      overs: formatOvers(legalBalls),
+      target: ball.target,
+    },
+    result: ball.result,
   };
 }

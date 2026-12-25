@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useLiveMatch } from './realtime/useLiveMatch';
 
-const API_URL = import.meta.env.VITE_API_URL;
+const STATUS = {
+  connecting: 'Connecting...',
+  syncing: 'Syncing missed balls...',
+  live: 'Live · simulated match',
+  reconnecting: 'Reconnecting...',
+  offline: 'Offline',
+};
 
 function label(ball) {
   if (ball.wicket) return 'W';
@@ -18,36 +24,9 @@ function colour(ball) {
 }
 
 export default function App() {
-  const [data, setData] = useState(null);
-  const [online, setOnline] = useState(true);
-
-  useEffect(() => {
-    let timer;
-    let stopped = false;
-
-    async function load() {
-      try {
-        const res = await fetch(`${API_URL}/api/matches/demo/state`);
-        if (!res.ok) throw new Error('Request failed');
-        const body = await res.json();
-        if (!stopped) {
-          setData(body);
-          setOnline(true);
-        }
-      } catch {
-        if (!stopped) setOnline(false);
-      }
-      if (!stopped) timer = setTimeout(load, 2000);
-    }
-
-    load();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, []);
-
-  const score = data?.score;
+  const { balls, status, replayed } = useLiveMatch('demo');
+  const latest = balls.at(-1);
+  const score = latest?.score;
 
   return (
     <main className="grid min-h-screen place-items-center bg-[#06070A] p-4 text-[#F5F7FF]">
@@ -55,12 +34,12 @@ export default function App() {
         <h1 className="text-3xl font-bold">
           KRIKBUZZ <span className="text-[#C6FF34]">LIVE</span>
         </h1>
-        <p className="mt-1 text-[#AEB6C2]">{online ? 'Simulated match' : 'Offline, retrying...'}</p>
+        <p className="mt-1 text-[#AEB6C2]">{STATUS[status]}</p>
 
         {score ? (
           <div className="mt-6 rounded-2xl bg-[#101117] p-6">
             <p className="text-[#AEB6C2]">
-              {score.battingTeam} · Game {score.gameNo}, innings {score.innings}
+              {score.battingTeam} · Game {latest.gameNo}, innings {latest.innings}
             </p>
             <p className="mt-2 text-6xl font-bold">
               {score.runs}/{score.wickets}
@@ -68,9 +47,9 @@ export default function App() {
             <p className="mt-1">
               {score.overs} overs{score.target ? ` · Target ${score.target}` : ''}
             </p>
-            {score.result && <p className="mt-2 text-[#C6FF34]">{score.result}</p>}
+            {latest.result && <p className="mt-2 text-[#C6FF34]">{latest.result}</p>}
             <div className="mt-5 flex justify-center gap-2">
-              {data.recent.map((ball) => (
+              {balls.map((ball) => (
                 <span
                   key={ball.seq}
                   className={`grid size-10 place-items-center rounded-full font-bold ${colour(ball)}`}
@@ -79,6 +58,10 @@ export default function App() {
                 </span>
               ))}
             </div>
+            <p className="mt-4 text-sm text-[#AEB6C2]">
+              Last ball #{latest.seq}
+              {replayed > 0 && ` · recovered ${replayed} missed balls`}
+            </p>
           </div>
         ) : (
           <p className="mt-6">Waiting for the first ball...</p>

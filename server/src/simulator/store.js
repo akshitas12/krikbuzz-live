@@ -1,5 +1,7 @@
 import { applyDelivery } from '../engine/scoring.js';
 import { prisma } from '../lib/prisma.js';
+import { publishBall } from '../realtime/bus.js';
+import { formatBall } from './format.js';
 import { generateDelivery } from './outcome.js';
 import { TEAMS } from './teams.js';
 
@@ -48,7 +50,7 @@ function resultText(innings) {
 export async function playNextBall(matchId, { force = false } = {}) {
   const startedAt = new Date();
 
-  return prisma.$transaction(async (tx) => {
+  const saved = await prisma.$transaction(async (tx) => {
     // Lock the match row so only one writer can create a ball at a time
     await tx.$queryRaw`SELECT id FROM "Match" WHERE id = ${matchId} FOR UPDATE`;
     const match = await tx.match.findUniqueOrThrow({ where: { id: matchId } });
@@ -63,7 +65,9 @@ export async function playNextBall(matchId, { force = false } = {}) {
     const bowling = TEAMS[1 - innings.battingTeam].players;
     const seq = match.lastSeq + 1;
 
-    const saved = await tx.ball.create({
+    const matchResult = after.complete && innings.number === 2 ? resultText(after) : null;
+
+    const row = await tx.ball.create({
       data: {
         matchId,
         seq,
@@ -83,17 +87,23 @@ export async function playNextBall(matchId, { force = false } = {}) {
         dismissedName: ball.dismissed === null ? null : batting[ball.dismissed],
         totalRuns: after.runs,
         totalWickets: after.wickets,
+        target: innings.target,
+        result: matchResult,
       },
     });
 
     const { id, gameId, number, battingTeam, target, ...progress } = after;
     await tx.innings.update({ where: { id }, data: progress });
 
-    if (after.complete && number === 2) {
-      await tx.game.update({ where: { id: game.id }, data: { result: resultText(after) } });
+    if (matchResult) {
+      await tx.game.update({ where: { id: game.id }, data: { result: matchResult } });
     }
 
     await tx.match.update({ where: { id: matchId }, data: { lastSeq: seq, lastBallAt: startedAt } });
-    return saved;
+    return row;
   }, { maxWait: 5000, timeout: 10000 });
+
+  // Publish only after the ball is safely saved
+  if (saved) publishBall(formatBall(saved));
+  return saved;
 }
