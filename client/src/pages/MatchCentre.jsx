@@ -1,14 +1,21 @@
+import { useState } from 'react';
 import { ballColour, ballLabel, ballText } from '../components/ball';
+import Crease from '../components/Crease';
 import Scoreboard from '../components/Scoreboard';
+import Scorecard from '../components/Scorecard';
+import { useScorecard } from '../hooks/useScorecard';
 import { useLiveMatch } from '../realtime/useLiveMatch';
 
 export default function MatchCentre() {
   const { balls, status, replayed } = useLiveMatch('demo');
+  const innings = useScorecard('demo', balls.at(-1)?.seq);
+  const [tab, setTab] = useState('balls');
 
   return (
     <>
       <h1 className="mb-4 font-display text-2xl font-bold">Match Centre</h1>
       <Scoreboard ball={balls.at(-1)} status={status} />
+      <Crease innings={innings.at(-1)} />
 
       <h2 className="mt-6 mb-2 font-display font-bold">Last six balls</h2>
       <div className="flex gap-2">
@@ -19,26 +26,45 @@ export default function MatchCentre() {
         ))}
       </div>
 
-      <h2 className="mt-6 mb-2 font-display font-bold">Ball by ball</h2>
-      {replayed > 0 && <p className="mb-2 text-sm text-lavender">Recovered {replayed} missed balls</p>}
-      <ol className="divide-y divide-line rounded-2xl bg-card">
-        {balls.toReversed().map((ball) => (
-          <li key={ball.seq} className="flex items-center gap-3 p-3">
-            <span className="w-10 text-muted">{ball.over}.{ball.ball}</span>
-            <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold ${ballColour(ball)}`}>
-              {ballLabel(ball)}
-            </span>
-            <span className="flex-1">
-              <span className="block">{ballText(ball)}</span>
-              <span className="block text-sm text-muted">{ball.bowler.name} to {ball.striker.name}</span>
-            </span>
-            <span className="text-right text-sm">
-              {ball.score.runs}/{ball.score.wickets}
-              <span className="block text-muted">#{ball.seq}</span>
-            </span>
-          </li>
+      <div role="tablist" className="mt-6 mb-3 flex gap-2">
+        {[['balls', 'Ball by ball'], ['card', 'Scorecard']].map(([id, name]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`rounded-lg px-4 py-2 ${tab === id ? 'bg-violet text-white' : 'bg-card text-muted'}`}
+          >
+            {name}
+          </button>
         ))}
-      </ol>
+      </div>
+
+      {tab === 'card' && <Scorecard innings={innings} />}
+
+      {tab === 'balls' && (
+        <>
+          {replayed > 0 && <p className="mb-2 text-sm text-lavender">Recovered {replayed} missed balls</p>}
+          <ol className="divide-y divide-line rounded-2xl bg-card">
+            {balls.toReversed().map((ball) => (
+              <li key={ball.seq} className="flex items-center gap-3 p-3">
+                <span className="w-10 text-muted">{ball.over}.{ball.ball}</span>
+                <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold ${ballColour(ball)}`}>
+                  {ballLabel(ball)}
+                </span>
+                <span className="flex-1">
+                  <span className="block">{ballText(ball)}</span>
+                  <span className="block text-sm text-muted">{ball.bowler.name} to {ball.striker.name}</span>
+                </span>
+                <span className="text-right text-sm">
+                  {ball.score.runs}/{ball.score.wickets}
+                  <span className="block text-muted">#{ball.seq}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
     </>
   );
 }
