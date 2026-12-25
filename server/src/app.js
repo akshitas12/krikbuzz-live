@@ -3,6 +3,7 @@ import cors from 'cors';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import authRoutes from './routes/auth.js';
 import matchRoutes from './routes/matches.js';
+import predictionRoutes from './routes/predictions.js';
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/matches', matchRoutes);
+app.use('/api/matches', predictionRoutes);
 
 app.get('/api/me', requireAuth, (req, res) => {
   const { id, email, name, role } = req.user;

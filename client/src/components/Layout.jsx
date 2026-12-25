@@ -1,9 +1,11 @@
-import { House, Radio, User } from 'lucide-react';
+import { House, Radio, Target, Trophy, User } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 
 const LINKS = [
   { to: '/', label: 'Home', icon: House },
   { to: '/match', label: 'Live', icon: Radio },
+  { to: '/predict', label: 'Predict', icon: Target },          // new
+  { to: '/leaderboard', label: 'Ranks', icon: Trophy },
   { to: '/profile', label: 'Profile', icon: User },
 ];
 

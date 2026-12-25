@@ -18,6 +18,7 @@ model User {
   name         String
   role         Role     @default(FAN)
   createdAt    DateTime @default(now())
+  predictions  Prediction[]
 }
 
 model Match {
@@ -56,6 +57,7 @@ model Innings {
   complete    Boolean @default(false)
   game        Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
   balls       Ball[]
+  predictions Prediction[]
 
   @@unique([gameId, number])
 }
@@ -87,4 +89,20 @@ model Ball {
   innings        Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
 
   @@unique([matchId, seq])
+}
+
+model Prediction {
+  id         String    @id @default(cuid())
+  userId     String
+  inningsId  String
+  over       Int
+  bucket     String
+  actualRuns Int?
+  points     Int?
+  settledAt  DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  innings    Innings   @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, inningsId, over])
 }

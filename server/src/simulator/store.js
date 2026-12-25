@@ -4,6 +4,7 @@ import { publishBall } from '../realtime/bus.js';
 import { formatBall } from './format.js';
 import { generateDelivery } from './outcome.js';
 import { TEAMS } from './teams.js';
+import { settleOver, voidOpenPredictions } from '../services/settle.js';
 
 const MIN_GAP_MS = 2000;
 
@@ -94,6 +95,10 @@ export async function playNextBall(matchId, { force = false } = {}) {
 
     const { id, gameId, number, battingTeam, target, ...progress } = after;
     await tx.innings.update({ where: { id }, data: progress });
+
+        // Score predictions when an over ends; cancel the rest when the innings ends
+    if (ball.isLegal && after.legalBalls % 6 === 0) await settleOver(tx, id, ball.over);
+    if (after.complete) await voidOpenPredictions(tx, id);
 
     if (matchResult) {
       await tx.game.update({ where: { id: game.id }, data: { result: matchResult } });
