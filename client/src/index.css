@@ -1,1 +1,24 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+
+@theme {
+  --font-sans: "Inter Variable", sans-serif;
+  --font-display: "Space Grotesk Variable", sans-serif;
+  --color-bg: #06070A;
+  --color-card: #101117;
+  --color-line: #23252F;
+  --color-ink: #F5F7FF;
+  --color-muted: #AEB6C2;
+  --color-violet: #7F3AED;
+  --color-lavender: #A78BFA;
+  --color-lime: #C6FF34;
+  --color-wicket: #FF0055;
+  --color-extra: #FF8A1E;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}

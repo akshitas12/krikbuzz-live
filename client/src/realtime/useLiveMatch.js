@@ -87,7 +87,7 @@ export function useLiveMatch(matchId) {
         }
 
         lastSeq = message.seq;
-        setBalls((old) => [...old, message].slice(-6));
+        setBalls((old) => [...old, message].slice(-36));
         if (syncing) {
           missed += 1;
           setReplayed(missed);

@@ -27,7 +27,7 @@ router.get('/:id/state', async (req, res) => {
   const balls = await prisma.ball.findMany({
     where: { matchId: match.id },
     orderBy: { seq: 'desc' },
-    take: 6,
+    take: 36,
     include: { innings: { include: { game: true } } },
   });
   const latest = balls[0];
