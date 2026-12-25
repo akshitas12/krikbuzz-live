@@ -19,3 +19,70 @@ model User {
   role         Role     @default(FAN)
   createdAt    DateTime @default(now())
 }
+
+model Match {
+  id         String    @id
+  name       String
+  lastSeq    Int       @default(0)
+  lastBallAt DateTime?
+  games      Game[]
+  balls      Ball[]
+}
+
+model Game {
+  id      String    @id @default(cuid())
+  matchId String
+  number  Int
+  result  String?
+  match   Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  innings Innings[]
+
+  @@unique([matchId, number])
+}
+
+model Innings {
+  id          String  @id @default(cuid())
+  gameId      String
+  number      Int
+  battingTeam Int
+  target      Int?
+  runs        Int     @default(0)
+  wickets     Int     @default(0)
+  legalBalls  Int     @default(0)
+  striker     Int     @default(0)
+  nonStriker  Int     @default(1)
+  nextBatter  Int     @default(2)
+  freeHit     Boolean @default(false)
+  complete    Boolean @default(false)
+  game        Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  balls       Ball[]
+
+  @@unique([gameId, number])
+}
+
+model Ball {
+  id             String   @id @default(cuid())
+  matchId        String
+  seq            Int
+  inningsId      String
+  gameNo         Int
+  inningsNo      Int
+  over           Int
+  ballInOver     Int
+  strikerName    String
+  nonStrikerName String
+  bowlerName     String
+  batterRuns     Int
+  extraType      String?
+  extraRuns      Int
+  isLegal        Boolean
+  wicketType     String?
+  dismissedName  String?
+  totalRuns      Int
+  totalWickets   Int
+  createdAt      DateTime @default(now())
+  match          Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  innings        Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, seq])
+}
