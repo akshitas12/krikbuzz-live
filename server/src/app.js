@@ -10,7 +10,12 @@ import fanZoneRoutes from './routes/fanzone.js';
 const app = express();
 app.set('trust proxy', 1); // Render sits in front of us, so read the visitor's real address
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN }));
+app.disable('x-powered-by'); // do not advertise which framework we use
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '10kb' }));
 
 app.get('/api/health', (req, res) => {

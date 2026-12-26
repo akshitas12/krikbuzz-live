@@ -8,7 +8,10 @@ import { prisma } from '../lib/prisma.js';
 const router = Router();
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 
-router.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 }));
+const WINDOW_MS = 15 * 60 * 1000;
+// Only failed attempts count here, which slows password guessing without blocking real fans
+router.use(rateLimit({ windowMs: WINDOW_MS, limit: 100, skipSuccessfulRequests: true }));
+const signupLimit = rateLimit({ windowMs: WINDOW_MS, limit: 200 });
 
 function session(user) {
   const token = jwt.sign({ sub: user.id }, JWT_SECRET, { expiresIn: '1d' });
@@ -24,7 +27,7 @@ function readText(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-router.post('/signup', async (req, res) => {
+router.post('/signup', signupLimit, async (req, res) => {
   const email = readText(req.body?.email).toLowerCase();
   const name = readText(req.body?.name);
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
