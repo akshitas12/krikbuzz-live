@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const API_URL = import.meta.env.VITE_API_URL;
 const WS_URL = API_URL.replace(/^http/, 'ws'); // http -> ws, https -> wss
 const SILENCE_LIMIT_MS = 10000;
 
-export function useLiveMatch(matchId) {
+export function useLiveMatch(matchId, onEvent) {
   const [balls, setBalls] = useState([]);
   const [status, setStatus] = useState('connecting');
   const [replayed, setReplayed] = useState(0);
+  const eventHandler = useRef(onEvent);
+
+  useEffect(() => {
+    eventHandler.current = onEvent;
+  }, [onEvent]);
 
   useEffect(() => {
     let socket = null;
@@ -79,7 +84,10 @@ export function useLiveMatch(matchId) {
           setStatus('live');
           return;
         }
-        if (message.type !== 'ball') return;
+        if (message.type !== 'ball') {
+          eventHandler.current?.(message); // chat and reactions
+          return;
+        }
         if (message.seq <= lastSeq) return; // duplicate
         if (message.seq !== lastSeq + 1) {
           reconnect(); // gap: ask again from the last ball we have

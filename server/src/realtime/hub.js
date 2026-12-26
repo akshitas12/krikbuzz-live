@@ -1,7 +1,7 @@
 import { WebSocketServer } from 'ws';
 import { prisma } from '../lib/prisma.js';
 import { formatBall } from '../simulator/format.js';
-import { offBall, onBall } from './bus.js';
+import { offBall, offEvent, onBall, onEvent } from './bus.js';
 
 const PAGE_SIZE = 500;
 const MAX_UNSENT_BYTES = 1_000_000;
@@ -73,7 +73,13 @@ export function attachHub(server) {
     }
   }
 
+    // Chat and reactions have no sequence number, so they are sent straight away
+  function handleEvent(event) {
+    for (const client of rooms.get(event.matchId) ?? []) send(client, event);
+  }
+
   onBall(handleBall);
+  onEvent(handleEvent);
 
   wss.on('connection', async (socket, req) => {
     socket.isAlive = true;
@@ -127,6 +133,7 @@ export function attachHub(server) {
   wss.on('close', () => {
     clearInterval(heartbeat);
     offBall(handleBall);
+    offEvent(handleEvent);
   });
 
   return wss;

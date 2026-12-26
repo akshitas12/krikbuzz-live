@@ -4,7 +4,6 @@
 
 A real-time cricket match centre with a self-running match simulator, over predictions, fan chat and an AI assistant grounded in match data.
 
-> Status: Phase 0 (planning). No features are implemented yet. All players, teams and matches are simulated.
 
 ## Planned stack
 | Layer | Choice |

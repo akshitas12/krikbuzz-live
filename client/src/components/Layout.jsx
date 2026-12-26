@@ -1,11 +1,12 @@
-import { House, Radio, Target, Trophy, User } from 'lucide-react';
+import { House, MessageCircle, Radio, Target, Trophy, User } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 
 const LINKS = [
   { to: '/', label: 'Home', icon: House },
   { to: '/match', label: 'Live', icon: Radio },
-  { to: '/predict', label: 'Predict', icon: Target },          // new
-  { to: '/leaderboard', label: 'Ranks', icon: Trophy },
+  { to: '/predict', label: 'Predict', icon: Target },
+  { to: '/fanzone', label: 'Fan Zone', icon: MessageCircle },
+  { to: '/leaderboard', label: 'Ranks', icon: Trophy, desktopOnly: true },
   { to: '/profile', label: 'Profile', icon: User },
 ];
 
@@ -21,13 +22,13 @@ export default function Layout() {
         <p className="mb-6 hidden font-display text-xl font-bold md:block">
           KRIKBUZZ <span className="text-lime">LIVE</span>
         </p>
-        {LINKS.map(({ to, label, icon: Icon }) => (
+        {LINKS.map(({ to, label, icon: Icon, desktopOnly }) => (
           <NavLink
             key={to}
             to={to}
             end
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm md:flex-row md:gap-3 ${
+              `${desktopOnly ? 'hidden md:flex' : 'flex'} flex-col items-center gap-1 rounded-lg px-3 py-2 text-sm md:flex-row md:gap-3 ${
                 isActive ? 'bg-violet text-white' : 'text-muted hover:text-ink'
               }`
             }
