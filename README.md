@@ -2,21 +2,85 @@
 
 **Every Ball. Every Fan. Every Moment.**
 
-A real-time cricket match centre with a self-running match simulator, over predictions, fan chat and an AI assistant grounded in match data.
+A mobile-first, real-time cricket match centre with ball-by-ball updates, over predictions, fan chat and an AI match assistant.
 
+> **All match data is simulated.** The teams and players are invented.
 
-## Planned stack
-| Layer | Choice |
+- Live site: https://krikbuzz-live-eight-blue.vercel.app
+- API health: https://krikbuzz-api-xwov.onrender.com/api/health
+
+The server runs on a free plan and sleeps when idle. Allow about a minute for the first load.
+
+## Features
+- Live scoreboard, ball-by-ball feed and scorecard
+- WebSocket updates that replay missed balls after a reconnect
+- Over predictions with a leaderboard
+- Fan chat with rate limiting and moderation, plus reactions
+- AI commentary, "Ask Krikbuzz" and innings summaries
+- Sign up and log in, with fan and admin roles checked on the server
+
+## Tech stack
+| Part | Used |
 |---|---|
-| Frontend | React, Vite, JavaScript, Tailwind CSS, shadcn/ui, Lucide, Recharts, React Router, Axios |
-| Backend | Node.js 24 LTS, Express, JWT, bcrypt |
-| Real time | `ws` (plain WebSocket), Redis Pub/Sub |
-| Data | PostgreSQL, Prisma ORM 7 |
-| Jobs | BullMQ |
-| AI | Gemini API with deterministic fallbacks |
-| Testing | Vitest, Supertest, `ws` client, k6 |
+| Client | React, Vite, Tailwind CSS, React Router, Axios |
+| Server | Node.js 22, Express, `ws` |
+| Database | PostgreSQL (Neon) with Prisma 7 |
+| AI | Google Gemini |
+| Tests | Vitest, Supertest, custom load test |
+| Hosting | Vercel (client), Render (server) |
 
-## Documents
+## Run locally
+You need Node 22 and a PostgreSQL database.
+
+### Server
+```bash
+cd server
+npm ci
+```
+Create `server/.env` (never commit it):
+```
+PORT=4000
+CLIENT_ORIGIN=http://localhost:5173
+DATABASE_URL=your database address
+JWT_SECRET=at least 32 random characters
+ADMIN_EMAIL=your admin email
+ADMIN_PASSWORD=at least 12 characters
+GEMINI_API_KEY=your key
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+Then:
+```bash
+npx prisma migrate deploy
+npx prisma generate
+node --env-file=.env src/seed-admin.js
+npm run dev
+```
+
+### Client
+```bash
+cd client
+npm ci
+```
+Create `client/.env` containing `VITE_API_URL=http://localhost:4000`, then run `npm run dev`.
+
+## Testing
+From `server`:
+```bash
+npm test
+node scripts/load-test.js https://your-server-address
+```
+Tests use the database in `DATABASE_URL` and remove their test matches and users afterwards.
+
+The load test connects 50 clients and passes if each one gets every ball in order, the gap between the first and last client is under 1 second, and a reconnecting client recovers what it missed. It does not measure the delay from the server to a phone.
+
+## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
-- [API and WebSocket contract](docs/API_CONTRACT.md)
-- [Development checklist](docs/CHECKLIST.md)
+- [API contract](docs/API_CONTRACT.md)
+- [Walkthrough questions](docs/WALKTHROUGH.md)
+
+## Known limitations
+- The simulator pauses while the free server sleeps and resumes from the saved ball.
+- Each ball gets a template line at once. AI rewrites lines at the end of an over, only while someone is watching and within a daily cap.
+- Live updates and chat limits are held in one server's memory, so only one server instance is supported.
+- If the AI is unavailable, chat moderation relies on a word filter.
+- Redis scaling, offline support, notifications and voice questions are not built.
