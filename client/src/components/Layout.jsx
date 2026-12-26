@@ -1,4 +1,4 @@
-import { House, MessageCircle, Radio, Target, Trophy, User } from 'lucide-react';
+import { House, MessageCircle, Radio, Target, Trophy, User,Bot } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 
 const LINKS = [
@@ -7,6 +7,7 @@ const LINKS = [
   { to: '/predict', label: 'Predict', icon: Target },
   { to: '/fanzone', label: 'Fan Zone', icon: MessageCircle },
   { to: '/leaderboard', label: 'Ranks', icon: Trophy, desktopOnly: true },
+  { to: '/ask', label: 'Ask AI', icon: Bot, desktopOnly: true },
   { to: '/profile', label: 'Profile', icon: User },
 ];
 

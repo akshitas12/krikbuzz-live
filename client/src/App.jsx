@@ -8,6 +8,7 @@ import Login from './pages/Login';
 import MatchCentre from './pages/MatchCentre';
 import Predict from './pages/Predict';
 import Profile from './pages/Profile';
+import Ask from './pages/Ask';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
             <Route path="/predict" element={<Predict />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/fanzone" element={<FanZone />} />
+            <Route path="/ask" element={<Ask />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/" replace />} />

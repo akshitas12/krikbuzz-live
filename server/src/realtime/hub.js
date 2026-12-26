@@ -1,3 +1,4 @@
+import { setViewerCounter } from './viewers.js';
 import { WebSocketServer } from 'ws';
 import { prisma } from '../lib/prisma.js';
 import { formatBall } from '../simulator/format.js';
@@ -78,6 +79,7 @@ export function attachHub(server) {
     for (const client of rooms.get(event.matchId) ?? []) send(client, event);
   }
 
+    setViewerCounter((matchId) => rooms.get(matchId)?.size ?? 0);
   onBall(handleBall);
   onEvent(handleEvent);
 

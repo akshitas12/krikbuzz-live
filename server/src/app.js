@@ -1,3 +1,4 @@
+import askRoutes from './routes/ask.js';
 import express from 'express';
 import cors from 'cors';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
@@ -19,6 +20,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/matches', predictionRoutes);
 app.use('/api/matches', fanZoneRoutes);
+app.use('/api/matches', askRoutes);
 
 app.get('/api/me', requireAuth, (req, res) => {
   const { id, email, name, role } = req.user;

@@ -84,6 +84,12 @@ export function useLiveMatch(matchId, onEvent) {
           setStatus('live');
           return;
         }
+
+        if (message.type === 'commentary') {
+          const lines = new Map(message.items.map((item) => [item.ballSeq, item.text]));
+          setBalls((old) => old.map((b) => (lines.has(b.seq) ? { ...b, commentary: lines.get(b.seq) } : b)));
+          return;
+        }
         if (message.type !== 'ball') {
           eventHandler.current?.(message); // chat and reactions
           return;

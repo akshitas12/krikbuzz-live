@@ -1,3 +1,4 @@
+import { afterBall } from '../ai/afterBall.js';
 import { applyDelivery } from '../engine/scoring.js';
 import { prisma } from '../lib/prisma.js';
 import { publishBall } from '../realtime/bus.js';
@@ -109,6 +110,9 @@ export async function playNextBall(matchId, { force = false } = {}) {
   }, { maxWait: 5000, timeout: 10000 });
 
   // Publish only after the ball is safely saved
-  if (saved) publishBall(formatBall(saved));
+    if (saved) {
+    publishBall(formatBall(saved));
+    afterBall(saved); // AI work runs in the background and never delays the score
+  }
   return saved;
 }

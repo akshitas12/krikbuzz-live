@@ -1,3 +1,4 @@
+import { templateLine } from '../ai/templates.js';
 import { formatOvers } from '../engine/scoring.js';
 import { TEAMS } from './teams.js';
 
@@ -29,5 +30,6 @@ export function formatBall(ball) {
       target: ball.target,
     },
     result: ball.result,
+        commentary: ball.commentary ?? templateLine(ball),
   };
 }

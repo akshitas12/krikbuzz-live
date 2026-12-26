@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { ballColour, ballLabel, ballText } from '../components/ball';
 import Crease from '../components/Crease';
 import Scoreboard from '../components/Scoreboard';
 import Scorecard from '../components/Scorecard';
+import Summary from '../components/Summary';
 import { useScorecard } from '../hooks/useScorecard';
 import { useLiveMatch } from '../realtime/useLiveMatch';
 
@@ -13,7 +15,10 @@ export default function MatchCentre() {
 
   return (
     <>
-      <h1 className="mb-4 font-display text-2xl font-bold">Match Centre</h1>
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="font-display text-2xl font-bold">Match Centre</h1>
+        <Link to="/ask" className="rounded-lg border border-violet px-4 py-2 text-lavender">Ask AI</Link>
+      </div>
       <Scoreboard ball={balls.at(-1)} status={status} />
       <Crease innings={innings.at(-1)} />
 
@@ -27,7 +32,7 @@ export default function MatchCentre() {
       </div>
 
       <div role="tablist" className="mt-6 mb-3 flex gap-2">
-        {[['balls', 'Ball by ball'], ['card', 'Scorecard']].map(([id, name]) => (
+        {[['balls', 'Ball by ball'], ['card', 'Scorecard'], ['summary', 'Summary']].map(([id, name]) => (
           <button
             key={id}
             role="tab"
@@ -41,6 +46,7 @@ export default function MatchCentre() {
       </div>
 
       {tab === 'card' && <Scorecard innings={innings} />}
+      {tab === 'summary' && <Summary inningsNo={balls.at(-1)?.innings} />}
 
       {tab === 'balls' && (
         <>
@@ -55,6 +61,7 @@ export default function MatchCentre() {
                 <span className="flex-1">
                   <span className="block">{ballText(ball)}</span>
                   <span className="block text-sm text-muted">{ball.bowler.name} to {ball.striker.name}</span>
+                  <span className="block text-sm">{ball.commentary}</span>
                 </span>
                 <span className="text-right text-sm">
                   {ball.score.runs}/{ball.score.wickets}

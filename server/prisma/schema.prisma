@@ -62,6 +62,7 @@ model Innings {
   game        Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
   balls       Ball[]
   predictions Prediction[]
+  summary     InningsSummary?
 
   @@unique([gameId, number])
 }
@@ -88,6 +89,7 @@ model Ball {
   totalWickets   Int
   target         Int?
   result         String?
+  commentary     String?
   createdAt      DateTime @default(now())
   match          Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
   innings        Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
@@ -145,4 +147,13 @@ model Reaction {
 
   @@unique([userId, matchId, ballSeq, type])
   @@index([matchId, ballSeq])
+}
+
+model InningsSummary {
+  id        String   @id @default(cuid())
+  inningsId String   @unique
+  matchId   String
+  data      Json
+  createdAt DateTime @default(now())
+  innings   Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
 }
