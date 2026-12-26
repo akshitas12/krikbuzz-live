@@ -8,6 +8,7 @@ import predictionRoutes from './routes/predictions.js';
 import fanZoneRoutes from './routes/fanzone.js';
 
 const app = express();
+app.set('trust proxy', 1); // Render sits in front of us, so read the visitor's real address
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN }));
 app.use(express.json({ limit: '10kb' }));

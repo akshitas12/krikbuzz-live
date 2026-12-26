@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
+    "start": "node src/server.js",
     "test": "node --env-file=.env node_modules/vitest/vitest.mjs run --testTimeout=30000 --hookTimeout=30000",
     "dev": "node --watch --env-file=.env src/server.js"
   },
