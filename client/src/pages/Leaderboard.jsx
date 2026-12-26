@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { api } from '../api';
+import State from '../components/State';
 import { useAuth } from '../context/auth';
+import { useFetch } from '../hooks/useFetch';
 import { useLiveMatch } from '../realtime/useLiveMatch';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
@@ -8,22 +8,11 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 export default function Leaderboard() {
   const { user } = useAuth();
   const { balls } = useLiveMatch('demo');
-  const [data, setData] = useState(null);
-
   // Rankings only change when an over ends
   const oversDone = balls.at(-1)?.score.overs.split('.')[0];
+  const { data, error, retry } = useFetch('/api/matches/demo/leaderboard', `${user?.id}-${oversDone}`);
 
-  useEffect(() => {
-    let cancelled = false;
-    api.get('/api/matches/demo/leaderboard')
-      .then((res) => !cancelled && setData(res.data))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [user, oversDone]);
-
-  if (!data) return <p className="text-muted">Loading leaderboard...</p>;
+  if (!data) return <State loading error={error} onRetry={retry} />;
 
   return (
     <>
@@ -36,7 +25,7 @@ export default function Leaderboard() {
       )}
 
       {data.leaderboard.length === 0 ? (
-        <p className="rounded-2xl bg-card p-6 text-muted">No scored predictions yet. Be the first!</p>
+        <State>No scored predictions yet. Be the first!</State>
       ) : (
         <ol className="divide-y divide-line rounded-2xl bg-card">
           {data.leaderboard.map((fan) => (

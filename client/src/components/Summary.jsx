@@ -1,19 +1,14 @@
-import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { useFetch } from '../hooks/useFetch';
+import State from './State';
 
 export default function Summary({ inningsNo }) {
-  const [summaries, setSummaries] = useState([]);
+  // Reloads when a new innings begins
+  const { data, error, retry } = useFetch('/api/matches/demo/summary', inningsNo);
 
-  // Reload when a new innings begins
-  useEffect(() => {
-    api.get('/api/matches/demo/summary')
-      .then((res) => setSummaries(res.data.summaries))
-      .catch(() => {});
-  }, [inningsNo]);
+  if (!data) return <State loading error={error} onRetry={retry} />;
+  if (!data.summaries.length) return <State>A summary appears when an innings ends.</State>;
 
-  if (!summaries.length) return <p className="text-muted">A summary appears when an innings ends.</p>;
-
-  return summaries.map((s) => (
+  return data.summaries.map((s) => (
     <section key={s.id} className="mb-3 rounded-2xl bg-card p-4">
       <h3 className="font-display font-bold">
         {s.team} {s.total} <span className="text-sm text-muted">Game {s.gameNo}, innings {s.inningsNo}</span>

@@ -1,5 +1,6 @@
-import { House, MessageCircle, Radio, Target, Trophy, User,Bot } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router';
+import { Bot, House, MessageCircle, Radio, Target, Trophy, User } from 'lucide-react';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 
 const LINKS = [
   { to: '/', label: 'Home', icon: House },
@@ -12,8 +13,19 @@ const LINKS = [
 ];
 
 export default function Layout() {
+  const { pathname } = useLocation();
+
+  // Name the browser tab after the page, which screen readers announce
+  useEffect(() => {
+    const page = LINKS.find((link) => link.to === pathname)?.label;
+    document.title = page ? `${page} · Krikbuzz Live` : 'Krikbuzz Live';
+  }, [pathname]);
+
   return (
     <div className="min-h-screen md:flex">
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-violet focus:p-3 focus:text-white">
+        Skip to content
+      </a>
       {/* Bottom bar on phones, sidebar on larger screens */}
       <nav
         aria-label="Main"
@@ -40,7 +52,7 @@ export default function Layout() {
         ))}
       </nav>
 
-      <main className="mx-auto w-full max-w-3xl p-4 pb-24 md:p-8">
+      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-3xl p-4 pb-24 md:p-8">
         <Outlet />
       </main>
     </div>

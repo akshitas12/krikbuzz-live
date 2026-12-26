@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
+import State from '../components/State';
 import { useAuth } from '../context/auth';
 import { useLiveMatch } from '../realtime/useLiveMatch';
 
@@ -9,7 +10,7 @@ const BUCKETS = ['0-5', '6-10', '11+'];
 export default function Predict() {
   const { user, loading } = useAuth();
   const { balls } = useLiveMatch('demo');
-  const [data, setData] = useState({ open: null, predictions: [] });
+  const [data, setData] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -28,7 +29,7 @@ export default function Predict() {
     load();
   }, [load, overKey]);
 
-  if (loading) return <p className="text-muted">Loading...</p>;
+  if (loading) return <State loading />;
 
   if (!user) {
     return (
@@ -36,6 +37,10 @@ export default function Predict() {
         <Link to="/login" className="text-lavender underline">Log in</Link> to predict the next over.
       </p>
     );
+  }
+
+  if (!data) {
+    return <State loading error={message} onRetry={() => { setMessage(''); load(); }} />;
   }
 
   const { open, predictions } = data;

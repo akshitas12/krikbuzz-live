@@ -4,14 +4,17 @@ import { ballColour, ballLabel, ballText } from '../components/ball';
 import Crease from '../components/Crease';
 import Scoreboard from '../components/Scoreboard';
 import Scorecard from '../components/Scorecard';
+import State from '../components/State';
 import Summary from '../components/Summary';
 import { useScorecard } from '../hooks/useScorecard';
 import { useLiveMatch } from '../realtime/useLiveMatch';
 
+const VIEWS = [['balls', 'Ball by ball'], ['card', 'Scorecard'], ['summary', 'Summary']];
+
 export default function MatchCentre() {
   const { balls, status, replayed } = useLiveMatch('demo');
-  const innings = useScorecard('demo', balls.at(-1)?.seq);
-  const [tab, setTab] = useState('balls');
+  const { innings, error, retry } = useScorecard('demo', balls.at(-1)?.seq);
+  const [view, setView] = useState('balls');
 
   return (
     <>
@@ -20,42 +23,45 @@ export default function MatchCentre() {
         <Link to="/ask" className="rounded-lg border border-violet px-4 py-2 text-lavender">Ask AI</Link>
       </div>
       <Scoreboard ball={balls.at(-1)} status={status} />
-      <Crease innings={innings.at(-1)} />
+      <Crease innings={innings?.at(-1)} />
 
       <h2 className="mt-6 mb-2 font-display font-bold">Last six balls</h2>
-      <div className="flex gap-2">
+      <ul className="flex gap-2">
         {balls.slice(-6).map((ball) => (
-          <span key={ball.seq} className={`grid size-10 place-items-center rounded-full font-bold ${ballColour(ball)}`}>
-            {ballLabel(ball)}
-          </span>
+          <li key={ball.seq} className={`grid size-10 place-items-center rounded-full font-bold ${ballColour(ball)}`}>
+            <span aria-hidden="true">{ballLabel(ball)}</span>
+            <span className="sr-only">{ballText(ball)}</span>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      <div role="tablist" className="mt-6 mb-3 flex gap-2">
-        {[['balls', 'Ball by ball'], ['card', 'Scorecard'], ['summary', 'Summary']].map(([id, name]) => (
+      <div role="group" aria-label="Choose a view" className="mt-6 mb-3 flex gap-2">
+        {VIEWS.map(([id, name]) => (
           <button
             key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`rounded-lg px-4 py-2 ${tab === id ? 'bg-violet text-white' : 'bg-card text-muted'}`}
+            aria-pressed={view === id}
+            onClick={() => setView(id)}
+            className={`rounded-lg px-4 py-2 ${view === id ? 'bg-violet text-white' : 'bg-card text-muted'}`}
           >
             {name}
           </button>
         ))}
       </div>
 
-      {tab === 'card' && <Scorecard innings={innings} />}
-      {tab === 'summary' && <Summary inningsNo={balls.at(-1)?.innings} />}
+      {view === 'card' && (innings
+        ? <Scorecard innings={innings} />
+        : <State loading error={error} onRetry={retry} />)}
+      {view === 'summary' && <Summary inningsNo={balls.at(-1)?.innings} />}
 
-      {tab === 'balls' && (
+      {view === 'balls' && (
         <>
-          {replayed > 0 && <p className="mb-2 text-sm text-lavender">Recovered {replayed} missed balls</p>}
+          {replayed > 0 && <p role="status" className="mb-2 text-sm text-lavender">Recovered {replayed} missed balls</p>}
+          {balls.length === 0 && <State loading={status !== 'reconnecting'}>Waiting for the server...</State>}
           <ol className="divide-y divide-line rounded-2xl bg-card">
             {balls.toReversed().map((ball) => (
               <li key={ball.seq} className="flex items-center gap-3 p-3">
                 <span className="w-10 text-muted">{ball.over}.{ball.ball}</span>
-                <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold ${ballColour(ball)}`}>
+                <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold ${ballColour(ball)}`}>
                   {ballLabel(ball)}
                 </span>
                 <span className="flex-1">

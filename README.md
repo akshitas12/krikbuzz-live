@@ -76,7 +76,6 @@ The load test connects 50 clients and passes if each one gets every ball in orde
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
 - [API contract](docs/API_CONTRACT.md)
-- [Walkthrough questions](docs/WALKTHROUGH.md)
 
 ## Known limitations
 - The simulator pauses while the free server sleeps and resumes from the saved ball.

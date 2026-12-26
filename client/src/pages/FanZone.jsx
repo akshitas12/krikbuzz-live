@@ -15,6 +15,7 @@ function merge(old, incoming) {
 export default function FanZone() {
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);
+  const [history, setHistory] = useState('loading'); // loading, ready or failed
   const [pulse, setPulse] = useState(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -30,8 +31,11 @@ export default function FanZone() {
   // Load history at the start, and again after every reconnect
   useEffect(() => {
     api.get('/api/matches/demo/chat')
-      .then((res) => setMessages((old) => merge(old, res.data.messages)))
-      .catch(() => {});
+      .then((res) => {
+        setMessages((old) => merge(old, res.data.messages));
+        setHistory('ready');
+      })
+      .catch(() => setHistory('failed'));
     api.get('/api/matches/demo/reactions')
       .then((res) => setPulse(res.data))
       .catch(() => {});
@@ -94,7 +98,13 @@ export default function FanZone() {
 
       <div className="mt-4 flex h-80 flex-col-reverse overflow-y-auto rounded-2xl bg-card p-3">
         <ul aria-live="polite">
-          {messages.length === 0 && <li className="text-muted">No messages yet. Say hello!</li>}
+          {messages.length === 0 && (
+            <li className="text-muted">
+              {history === 'loading' && 'Loading messages...'}
+              {history === 'failed' && 'Could not load the chat. It will retry when the connection returns.'}
+              {history === 'ready' && 'No messages yet. Say hello!'}
+            </li>
+          )}
           {messages.map((m) => (
             <li key={m.id} className="mb-3 flex gap-3">
               <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-violet font-bold text-white">

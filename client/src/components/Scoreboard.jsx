@@ -12,7 +12,11 @@ function rate(runs, balls) {
 
 export default function Scoreboard({ ball, status }) {
   if (!ball) {
-    return <p className="rounded-2xl bg-card p-6 text-muted">{STATUS[status]} Waiting for the score...</p>;
+    return (
+      <p role="status" className="rounded-2xl bg-card p-6 text-muted">
+        {STATUS[status]} Waiting for the score... A sleeping server can take about a minute to wake.
+      </p>
+    );
   }
 
   const { score } = ball;
@@ -40,6 +44,11 @@ export default function Scoreboard({ ball, status }) {
         )}
       </p>
       {ball.result && <p className="mt-2 font-bold text-lime">{ball.result}</p>}
+      {/* Screen readers hear wickets and results, not every ball */}
+      <p aria-live="polite" className="sr-only">
+        {ball.wicket && `Wicket. ${ball.wicket.player} is out. ${score.runs} for ${score.wickets}.`}
+        {ball.result}
+      </p>
     </section>
   );
 }

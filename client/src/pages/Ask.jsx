@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { Mic } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
+import State from '../components/State';
 import { useAuth } from '../context/auth';
 
 const SUGGESTIONS = [
@@ -12,12 +14,25 @@ const SUGGESTIONS = [
   'How many runs are required to win?',
 ];
 
+// Built into some browsers. The mic button is hidden where it is missing.
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
 export default function Ask() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [chat, setChat] = useState([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [notice, setNotice] = useState('');
+  const recognition = useRef(null);
 
+  // Stop listening and talking when the fan leaves the page
+  useEffect(() => () => {
+    recognition.current?.abort();
+    window.speechSynthesis?.cancel();
+  }, []);
+
+  if (loading) return <State loading />;
   if (!user) {
     return (
       <p className="rounded-2xl bg-card p-6">
@@ -26,9 +41,10 @@ export default function Ask() {
     );
   }
 
-  async function ask(question) {
+  async function ask(question, spoken = false) {
     setBusy(true);
     setText('');
+    setNotice('');
     let answer;
     try {
       const res = await api.post('/api/matches/demo/ask', { question });
@@ -38,20 +54,44 @@ export default function Ask() {
     }
     setChat((old) => [...old, { question, answer }]);
     setBusy(false);
+    // A spoken question gets a spoken answer
+    if (spoken && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(answer));
+    }
+  }
+
+  function listen() {
+    window.speechSynthesis?.cancel();
+    const rec = new Recognition();
+    rec.lang = 'en-IN';
+    rec.onresult = (event) => ask(event.results[0][0].transcript.slice(0, 200), true);
+    rec.onerror = (event) => setNotice(
+      event.error === 'not-allowed'
+        ? 'Microphone permission is blocked. Allow it in your browser, or type instead.'
+        : 'I could not hear that. Try again, or type your question.',
+    );
+    rec.onend = () => setListening(false);
+    recognition.current = rec;
+    setNotice('');
+    setListening(true);
+    rec.start();
   }
 
   return (
     <>
       <h1 className="font-display text-2xl font-bold">Ask Krikbuzz</h1>
-      <p className="mb-4 text-muted">Answers use the saved data of the game being played.</p>
+      <p className="mb-4 text-muted">Type or speak. Answers use the saved data of the game being played.</p>
 
       <div aria-live="polite">
+        {chat.length === 0 && <p className="mb-4 rounded-2xl bg-card p-4 text-muted">Pick a question below, or ask your own.</p>}
         {chat.map((item, i) => (
           <div key={i} className="mb-4">
             <p className="ml-auto w-fit rounded-2xl bg-violet p-3 text-white">{item.question}</p>
             <p className="mt-2 w-fit rounded-2xl bg-card p-3">{item.answer}</p>
           </div>
         ))}
+        {busy && <p className="mb-4 text-muted">Checking the match data...</p>}
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
@@ -72,10 +112,22 @@ export default function Ask() {
           placeholder="Ask about the match"
           className="min-w-0 flex-1 rounded-lg border border-line bg-card p-3"
         />
+        {Recognition && (
+          <button
+            type="button"
+            onClick={listen}
+            disabled={busy || listening}
+            aria-label="Ask by voice"
+            className={`rounded-lg border px-4 ${listening ? 'border-lime text-lime' : 'border-line'} disabled:opacity-70`}
+          >
+            <Mic size={20} aria-hidden="true" />
+          </button>
+        )}
         <button disabled={busy} className="rounded-lg bg-violet px-5 font-bold text-white disabled:opacity-50">
           {busy ? '...' : 'Ask'}
         </button>
       </form>
+      <p role="status" className="mt-2 text-sm text-lavender">{listening ? 'Listening... ask your question.' : notice}</p>
     </>
   );
 }
