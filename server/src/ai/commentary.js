@@ -5,6 +5,7 @@ import { askGemini } from './gemini.js';
 const PROMPT = `You are a lively cricket commentator. For every ball in the data, write one line
 of at most 20 words. Use only the facts given. Do not describe shots, fielders, crowds or
 anything else that is not in the data. Do not state any score.
+Vary your wording: start every line differently and reuse nothing from recentLines.
 Reply with JSON: {"lines": [{"seq": number, "text": string}]}`;
 
 const facts = (b) => ({
@@ -31,7 +32,14 @@ export async function commentOnOver(inningsId, over) {
   const balls = await prisma.ball.findMany({ where: { inningsId, over }, orderBy: { seq: 'asc' } });
   if (!balls.length) return [];
 
-    const answer = await askGemini(PROMPT, { balls: balls.map(facts) }, 8000, 2);
+    // Show the AI its earlier lines so it does not repeat them
+  const recent = await prisma.ball.findMany({
+    where: { inningsId, commentary: { not: null } },
+    orderBy: { seq: 'desc' },
+    take: 12,
+  });
+  const data = { balls: balls.map(facts), recentLines: recent.map((b) => b.commentary) };
+  const answer = await askGemini(PROMPT, data, 8000, 2);
   const items = [];
 
   for (const line of answer.lines ?? []) {
