@@ -66,22 +66,36 @@ export default function Ask() {
     }
   }
 
-  function listen() {
+ function listen() {
   window.speechSynthesis?.cancel();
   const rec = new Recognition();
   rec.lang = 'en-IN';
+  rec.continuous = true; // keep listening through short pauses
+  rec.interimResults = true;
   let heard = '';
-  // Some browsers report the sentence in pieces, so only remember the latest one
+  let timer;
   rec.onresult = (event) => {
-    heard = event.results[event.results.length - 1][0].transcript;
+    let sentence = '';
+    for (const result of event.results) {
+      const piece = result[0].transcript.trim();
+      // A piece either repeats the sentence so far with more words, or adds new words
+      if (piece.toLowerCase().startsWith(sentence.toLowerCase())) sentence = piece;
+      else sentence += ` ${piece}`;
+    }
+    heard = sentence.trim();
+    clearTimeout(timer);
+    timer = setTimeout(() => rec.stop(), 2000);
   };
-  rec.onerror = (event) => setNotice(
-    event.error === 'not-allowed'
-      ? 'Microphone permission is blocked. Allow it in your browser, or type instead.'
-      : 'I could not hear that. Try again, or type your question.',
-  );
-  // Listening has finished: send the question once
+  rec.onerror = (event) => {
+    if (event.error === 'aborted') heard = '';
+    setNotice(
+      event.error === 'not-allowed'
+        ? 'Microphone permission is blocked. Allow it in your browser, or type instead.'
+        : 'I could not hear that. Try again, or type your question.',
+    );
+  };
   rec.onend = () => {
+    clearTimeout(timer);
     setListening(false);
     if (heard) ask(heard.slice(0, 200), true);
     heard = '';
