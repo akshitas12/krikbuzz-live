@@ -28,3 +28,89 @@ body {
   outline: 2px solid var(--color-lime);
   outline-offset: 2px;
 }
+
+/* ---------- Visual polish: same colours, more depth ---------- */
+
+/* Violet and lime light behind every page */
+body {
+  background:
+    radial-gradient(60rem 42rem at 100% -5%, rgb(127 58 237 / 0.5), transparent 65%),
+    radial-gradient(48rem 40rem at -10% 45%, rgb(127 58 237 / 0.3), transparent 65%),
+    radial-gradient(46rem 34rem at 85% 108%, rgb(198 255 52 / 0.18), transparent 65%),
+    linear-gradient(165deg, #140b2b 0%, var(--color-bg) 45%, #0b0f08 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Cards get a thin outline and a gentle sheen */
+.rounded-2xl.bg-card {
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.045), transparent 45%);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.rounded-2xl.bg-card:not(.border) {
+  border: 1px solid rgb(167 139 250 / 0.2);
+}
+section.rounded-2xl.border.bg-card {
+  border-color: rgb(167 139 250 / 0.38);
+}
+
+/* Main buttons */
+button.bg-violet,
+a.bg-violet {
+  background-image: linear-gradient(135deg, #8b46f5, #6524cc);
+  box-shadow: 0 0 0 1px rgb(167 139 250 / 0.45) inset, 0 6px 18px rgb(127 58 237 / 0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+button.bg-violet:hover:not(:disabled),
+a.bg-violet:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px var(--color-lime) inset, 0 10px 24px rgb(127 58 237 / 0.5);
+}
+
+/* Outlined buttons light up on hover */
+button.border.border-line:hover:not(:disabled),
+a.border.border-line:hover {
+  border-color: var(--color-lime);
+}
+
+/* Home page match card and shortcuts */
+.match-link > section,
+.match-link > p {
+  transition: border-color 0.15s, transform 0.15s;
+}
+.match-link:hover > section,
+.match-link:hover > p {
+  border-color: var(--color-lime);
+  transform: translateY(-2px);
+}
+
+/* Smooth changes on every tab, link and button */
+a,
+button,
+input {
+  transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease,
+    box-shadow 0.25s ease, transform 0.15s ease, opacity 0.25s ease;
+}
+button:active:not(:disabled),
+a:active {
+  transform: scale(0.96);
+}
+
+/* Each new page or tab fades in */
+main > :not([role='status']),
+[role='tabpanel'] {
+  animation: fade-in 0.3s ease both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
