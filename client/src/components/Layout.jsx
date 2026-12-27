@@ -1,6 +1,7 @@
 import { Bot, House, MessageCircle, Radio, Target, Trophy, User } from 'lucide-react';
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
+import { useOnline } from '../offline';
 
 const LINKS = [
   { to: '/', label: 'Home', icon: House },
@@ -14,6 +15,7 @@ const LINKS = [
 
 export default function Layout() {
   const { pathname } = useLocation();
+  const online = useOnline();
 
   // Name the browser tab after the page, which screen readers announce
   useEffect(() => {
@@ -53,6 +55,11 @@ export default function Layout() {
       </nav>
 
       <main id="content" tabIndex={-1} className="mx-auto w-full max-w-3xl p-4 pb-24 md:p-8">
+        {!online && (
+          <p role="status" className="mb-4 rounded-lg border border-extra p-3 text-extra">
+            You are offline. Showing the last saved score.
+          </p>
+        )}
         <Outlet />
       </main>
     </div>

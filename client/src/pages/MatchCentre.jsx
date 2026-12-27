@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ballColour, ballLabel, ballText } from '../components/ball';
 import Crease from '../components/Crease';
@@ -7,6 +7,7 @@ import Scorecard from '../components/Scorecard';
 import State from '../components/State';
 import Summary from '../components/Summary';
 import { useScorecard } from '../hooks/useScorecard';
+import { saveScore } from '../offline';
 import { useLiveMatch } from '../realtime/useLiveMatch';
 
 const VIEWS = [['balls', 'Ball by ball'], ['card', 'Scorecard'], ['summary', 'Summary']];
@@ -15,6 +16,11 @@ export default function MatchCentre() {
   const { balls, status, replayed } = useLiveMatch('demo');
   const { innings, error, retry } = useScorecard('demo', balls.at(-1)?.seq);
   const [view, setView] = useState('balls');
+
+  // Keep the newest balls for offline use
+  useEffect(() => {
+    if (status === 'live') saveScore(balls);
+  }, [balls, status]);
 
   return (
     <>
