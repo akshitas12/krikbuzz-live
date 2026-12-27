@@ -10,8 +10,9 @@ import WicketAlerts from '../components/WicketAlerts';
 import { useScorecard } from '../hooks/useScorecard';
 import { saveScore } from '../offline';
 import { useLiveMatch } from '../realtime/useLiveMatch';
+import Insights from '../components/Insights';
 
-const VIEWS = [['balls', 'Ball by ball'], ['card', 'Scorecard'], ['summary', 'Summary']];
+const VIEWS = [['balls', 'Ball by ball'], ['card', 'Scorecard'], ['summary', 'Summary'], ['insights', 'Insights']];
 
 export default function MatchCentre() {
   const { balls, status, replayed } = useLiveMatch('demo');
@@ -43,7 +44,7 @@ export default function MatchCentre() {
         ))}
       </ul>
 
-      <div role="group" aria-label="Choose a view" className="mt-6 mb-3 flex gap-2">
+      <div role="group" aria-label="Choose a view" className="mt-6 mb-3 flex flex-wrap gap-2">
         {VIEWS.map(([id, name]) => (
           <button
             key={id}
@@ -60,6 +61,7 @@ export default function MatchCentre() {
         ? <Scorecard innings={innings} />
         : <State loading error={error} onRetry={retry} />)}
       {view === 'summary' && <Summary inningsNo={balls.at(-1)?.innings} />}
+      {view === 'insights' && <Insights lastSeq={balls.at(-1)?.seq} />}
 
       {view === 'balls' && (
         <>
