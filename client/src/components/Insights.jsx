@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
+import { ballText } from './ball';
 
 const TEAMS = ['Coastal Comets', 'Summit Strikers'];
 const runsOf = (b) => b.batterRuns + b.extraRuns;
@@ -29,7 +30,7 @@ function chance(b, ballsLeft) {
 function analyse(balls) {
   const overs = [];
   const stands = [];
-  const points = [50];
+  const points = [{ p: 50 }];
   let stand;
   let legal = 0;
   let innings;
@@ -58,7 +59,7 @@ function analyse(balls) {
     if (b.isLegal) stand.balls += 1;
     if (b.wicket) stand = null;
 
-    points.push(chance(b, 120 - legal));
+    points.push({ p: chance(b, 120 - legal), ball: b });
   }
   return { overs, stands, points };
 }
@@ -66,6 +67,7 @@ function analyse(balls) {
 export default function Insights({ lastSeq }) {
   const [balls, setBalls] = useState([]);
   const [error, setError] = useState(false);
+  const [picked, setPicked] = useState(null);
   const latest = useRef(lastSeq);
 
   useEffect(() => { latest.current = lastSeq; }, [lastSeq]);
@@ -95,8 +97,18 @@ export default function Insights({ lastSeq }) {
   }
 
   const { overs, stands, points } = analyse(balls);
-  const now = points.at(-1);
-  const line = points.map((p, i) => `${(i / (points.length - 1)) * 300},${100 - p}`).join(' ');
+  const now = points.at(-1).p;
+  const left = (i) => (i / (points.length - 1)) * 100;
+  const line = points.map(({ p }, i) => `${left(i) * 3},${100 - p}`).join(' ');
+  const at = picked === null ? null : Math.min(picked, points.length - 1);
+  const shown = at === null ? null : points[at];
+
+  // Find the ball nearest to the mouse or finger
+  function pick(event) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    setPicked(Math.round(share * (points.length - 1)));
+  }
   const most = Math.max(...overs.map((o) => o.runs), 1);
   const biggest = Math.max(...stands.map((s) => s.runs), 1);
   const card = 'mb-4 rounded-2xl bg-card p-4';
@@ -106,12 +118,44 @@ export default function Insights({ lastSeq }) {
       <section className={card}>
         <h3 className="font-display font-bold">Win probability (estimate)</h3>
         <p className="my-2 text-sm">{TEAMS[0]} {now}% · {TEAMS[1]} {100 - now}%</p>
-        <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-36 w-full" role="img" aria-label={`${TEAMS[0]} ${now} percent`}>
-          <polygon points={`0,100 ${line} 300,100`} fill="#8b5cf6" opacity="0.35" />
-          <polyline points={line} fill="none" stroke="#a3e635" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-          <line x1="0" x2="300" y1="50" y2="50" stroke="currentColor" opacity="0.3" strokeDasharray="4" />
-        </svg>
-        <p className="text-xs text-muted">Shaded area: {TEAMS[0]}&apos;s chance</p>
+        <div
+          className="relative cursor-crosshair touch-pan-y"
+          onPointerMove={pick}
+          onPointerDown={pick}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && setPicked(null)}
+        >
+          <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-36 w-full" role="img" aria-label={`${TEAMS[0]} ${now} percent`}>
+            <polygon points={`0,100 ${line} 300,100`} fill="#8b5cf6" opacity="0.35" />
+            <polyline points={line} fill="none" stroke="#a3e635" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            <line x1="0" x2="300" y1="50" y2="50" stroke="currentColor" opacity="0.3" strokeDasharray="4" />
+          </svg>
+          {points.map(({ p, ball }, i) => ball?.wicket && (
+            <span
+              key={ball.seq}
+              className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime"
+              style={{ left: `${left(i)}%`, top: `${100 - p}%` }}
+            />
+          ))}
+          {shown && (
+            <>
+              <span className="absolute inset-y-0 w-px bg-lavender" style={{ left: `${left(at)}%` }} />
+              <div
+                className="pointer-events-none absolute top-full z-10 mt-1 w-56 rounded-xl border border-violet bg-card p-3 text-sm shadow-lg"
+                style={{ left: `${left(at)}%`, transform: `translateX(-${left(at)}%)` }}
+              >
+                <p>{TEAMS[0]} {shown.p}% · {TEAMS[1]} {100 - shown.p}%</p>
+                {shown.ball && (
+                  <>
+                    <p className="mt-2 font-bold">Innings {shown.ball.innings}, over {shown.ball.over}.{shown.ball.ball}</p>
+                    <p>{shown.ball.bowler.name} to {shown.ball.striker.name}: {ballText(shown.ball)}</p>
+                    <p className="text-muted">{shown.ball.commentary}</p>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+        <p className="text-xs text-muted">Shaded area: {TEAMS[0]}&apos;s chance. Dots are wickets. Hover or tap for details.</p>
       </section>
 
       <section className={card}>
