@@ -102,7 +102,7 @@ Create `client/.env` containing `VITE_API_URL=http://localhost:4000`, then run `
 From `server`:
 ```bash
 npm test
-node scripts/load-test.js https://your-server-address
+node scripts/load-test.js https://krikbuzz-api-xwov.onrender.com
 ```
 Tests use the database in `DATABASE_URL` and remove their test matches and users afterwards.
 
