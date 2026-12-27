@@ -16,7 +16,7 @@ The server runs on a free plan and sleeps when idle. Allow about a minute for th
 - WebSocket updates that replay missed balls after a reconnect
 - Over predictions with a leaderboard
 - Fan chat with rate limiting and moderation, plus reactions
-- AI commentary, "Ask Krikbuzz" and innings summaries
+- AI commentary, "Ask Krikbuzz" (typed or spoken) and innings summaries
 - Sign up and log in, with fan and admin roles checked on the server
 
 ## Tech stack
@@ -26,8 +26,12 @@ The server runs on a free plan and sleeps when idle. Allow about a minute for th
 | Server | Node.js 22, Express, `ws` |
 | Database | PostgreSQL (Neon) with Prisma 7 |
 | AI | Google Gemini |
+| Scaling | Redis Pub/Sub (Upstash) |
 | Tests | Vitest, Supertest, custom load test |
 | Hosting | Vercel (client), Render (server) |
+
+## Run two servers
+With `REDIS_URL` set, start the server twice on ports 4000 and 4001 (set `PORT` for the second), then run `node scripts/two-instances.js`.
 
 ## Run locally
 You need Node 22 and a PostgreSQL database.
@@ -47,6 +51,7 @@ ADMIN_EMAIL=your admin email
 ADMIN_PASSWORD=at least 12 characters
 GEMINI_API_KEY=your key
 GEMINI_MODEL=gemini-3.5-flash-lite
+REDIS_URL=optional, needed to run more than one server
 ```
 Then:
 ```bash
@@ -80,6 +85,6 @@ The load test connects 50 clients and passes if each one gets every ball in orde
 ## Known limitations
 - The simulator pauses while the free server sleeps and resumes from the saved ball.
 - Each ball gets a template line at once. AI rewrites lines at the end of an over, only while someone is watching and within a daily cap.
-- Live updates and chat limits are held in one server's memory, so only one server instance is supported.
+- With several servers, AI commentary runs only if the server that created the ball has a viewer.
 - If the AI is unavailable, chat moderation relies on a word filter.
-- Redis scaling, offline support, notifications and voice questions are not built.
+- Offline support and notifications are not built.

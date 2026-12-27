@@ -16,8 +16,14 @@ PostgreSQL (Neon)
 1. Every 2.5 seconds the simulator asks for the next ball.
 2. A database transaction locks the match row, applies the scoring rules and saves the ball with the next sequence number.
 3. In the same transaction, a finished over scores its predictions.
-4. Only after saving, the ball is published to the WebSocket hub.
+4. Only after saving, the ball is published through Redis Pub/Sub to the WebSocket hub of every server.
 5. AI work then runs in the background, so it never delays the score.
+
+## Running more than one server
+- Each server keeps its own WebSocket connections and subscribes to one Redis channel.
+- All servers run the simulator; the database lock and minimum gap let only one create each ball.
+- The chat limit is counted in Redis, so it holds across servers.
+- Without `REDIS_URL`, or if publishing fails, a server still updates its own fans.
 
 ## Folders (server/src)
 | Folder | Job |
