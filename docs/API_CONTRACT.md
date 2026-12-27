@@ -22,6 +22,9 @@ Protected endpoints need `Authorization: Bearer <token>`.
 | POST `/api/matches/:id/ask` | yes | `question` | `{ answer }` |
 | GET `/api/matches/:id/summary` | no | | `{ summaries }` |
 | POST `/api/matches/:id/simulate` | admin | | `{ ball }` |
+| GET `/api/push/key` | no | | `{ key }` |
+| POST `/api/push/subscribe` | yes | browser subscription | `{ subscribed: true }` |
+| POST `/api/push/unsubscribe` | yes | `endpoint` | `{ subscribed: false }` |
 
 `bucket` is `0-5`, `6-10` or `11+`. The demo match id is `demo`.
 

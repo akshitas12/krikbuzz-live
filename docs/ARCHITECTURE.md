@@ -25,6 +25,12 @@ PostgreSQL (Neon)
 - The chat limit is counted in Redis, so it holds across servers.
 - Without `REDIS_URL`, or if publishing fails, a server still updates its own fans.
 
+## One address
+On Render the Node server also serves the built website, so pages, API and WebSocket share one address.
+
+## Offline and alerts
+A service worker saves the website and latest score. On a wicket, the server that created the ball sends a Web Push message to subscribers.
+
 ## Folders (server/src)
 | Folder | Job |
 |---|---|
@@ -45,6 +51,7 @@ PostgreSQL (Neon)
 | Prediction | One per fan, per innings, per over |
 | ChatMessage, ModerationLog, Reaction | Fan activity |
 | InningsSummary | Figures and text for a finished innings |
+| PushSubscription | Browsers that asked for wicket alerts |
 
 Teams and players are fixed lists in the code.
 
