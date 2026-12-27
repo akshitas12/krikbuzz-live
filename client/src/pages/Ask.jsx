@@ -67,28 +67,30 @@ export default function Ask() {
   }
 
   function listen() {
-    window.speechSynthesis?.cancel();
-    const rec = new Recognition();
-    rec.lang = 'en-IN';
-   let heard = false;
-rec.onresult = (event) => {
-  // Use only the first result from this tap of the mic
-  if (heard) return;
-  heard = true;
-  rec.stop();
-  ask(event.results[0][0].transcript.slice(0, 200), true);
-};
-    rec.onerror = (event) => setNotice(
-      event.error === 'not-allowed'
-        ? 'Microphone permission is blocked. Allow it in your browser, or type instead.'
-        : 'I could not hear that. Try again, or type your question.',
-    );
-    rec.onend = () => setListening(false);
-    recognition.current = rec;
-    setNotice('');
-    setListening(true);
-    rec.start();
-  }
+  window.speechSynthesis?.cancel();
+  const rec = new Recognition();
+  rec.lang = 'en-IN';
+  let heard = '';
+  // Some browsers report the sentence in pieces, so only remember the latest one
+  rec.onresult = (event) => {
+    heard = event.results[event.results.length - 1][0].transcript;
+  };
+  rec.onerror = (event) => setNotice(
+    event.error === 'not-allowed'
+      ? 'Microphone permission is blocked. Allow it in your browser, or type instead.'
+      : 'I could not hear that. Try again, or type your question.',
+  );
+  // Listening has finished: send the question once
+  rec.onend = () => {
+    setListening(false);
+    if (heard) ask(heard.slice(0, 200), true);
+    heard = '';
+  };
+  recognition.current = rec;
+  setNotice('');
+  setListening(true);
+  rec.start();
+}
 
   return (
     <>
