@@ -25,6 +25,7 @@ export default function Ask() {
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState('');
   const recognition = useRef(null);
+  const sending = useRef(false);
 
   // Stop listening and talking when the fan leaves the page
   useEffect(() => () => {
@@ -42,7 +43,10 @@ export default function Ask() {
   }
 
   async function ask(question, spoken = false) {
-    setBusy(true);
+  // Only one question can be on its way at a time
+  if (sending.current) return;
+  sending.current = true;
+  setBusy(true);
     setText('');
     setNotice('');
     let answer;
@@ -54,6 +58,7 @@ export default function Ask() {
     }
     setChat((old) => [...old, { question, answer }]);
     setBusy(false);
+    sending.current = false;
     // A spoken question gets a spoken answer
     if (spoken && window.speechSynthesis) {
       window.speechSynthesis.cancel();
@@ -65,7 +70,14 @@ export default function Ask() {
     window.speechSynthesis?.cancel();
     const rec = new Recognition();
     rec.lang = 'en-IN';
-    rec.onresult = (event) => ask(event.results[0][0].transcript.slice(0, 200), true);
+   let heard = false;
+rec.onresult = (event) => {
+  // Use only the first result from this tap of the mic
+  if (heard) return;
+  heard = true;
+  rec.stop();
+  ask(event.results[0][0].transcript.slice(0, 200), true);
+};
     rec.onerror = (event) => setNotice(
       event.error === 'not-allowed'
         ? 'Microphone permission is blocked. Allow it in your browser, or type instead.'
