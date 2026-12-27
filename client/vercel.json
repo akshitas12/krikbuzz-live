@@ -1,3 +1,7 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://krikbuzz-api-xwov.onrender.com/api/:path*" },
+    { "source": "/ws", "destination": "https://krikbuzz-api-xwov.onrender.com/ws" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
