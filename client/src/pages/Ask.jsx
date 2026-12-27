@@ -17,6 +17,17 @@ const SUGGESTIONS = [
 // Built into some browsers. The mic button is hidden where it is missing.
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+// Some browsers repeat the sentence so far with more words; others send only the new words
+function joinPieces(results) {
+  let sentence = '';
+  for (const result of results) {
+    const piece = result[0].transcript.trim();
+    if (piece.toLowerCase().startsWith(sentence.toLowerCase())) sentence = piece;
+    else sentence = `${sentence} ${piece}`;
+  }
+  return sentence.trim();
+}
+
 export default function Ask() {
   const { user, loading } = useAuth();
   const [chat, setChat] = useState([]);
@@ -25,6 +36,7 @@ export default function Ask() {
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState('');
   const recognition = useRef(null);
+  const spokenQuestion = useRef(false);
   const sending = useRef(false);
 
   // Stop listening and talking when the fan leaves the page
@@ -42,11 +54,13 @@ export default function Ask() {
     );
   }
 
-  async function ask(question, spoken = false) {
-  // Only one question can be on its way at a time
-  if (sending.current) return;
-  sending.current = true;
-  setBusy(true);
+  async function ask(question) {
+    if (sending.current) return; // one question at a time
+    sending.current = true;
+    recognition.current?.abort();
+    const spoken = spokenQuestion.current;
+    spokenQuestion.current = false;
+    setBusy(true);
     setText('');
     setNotice('');
     let answer;
@@ -66,45 +80,39 @@ export default function Ask() {
     }
   }
 
- function listen() {
-  window.speechSynthesis?.cancel();
-  const rec = new Recognition();
-  rec.lang = 'en-IN';
-  rec.continuous = true; // keep listening through short pauses
-  rec.interimResults = true;
-  let heard = '';
-  let timer;
-  rec.onresult = (event) => {
-    let sentence = '';
-    for (const result of event.results) {
-      const piece = result[0].transcript.trim();
-      // A piece either repeats the sentence so far with more words, or adds new words
-      if (piece.toLowerCase().startsWith(sentence.toLowerCase())) sentence = piece;
-      else sentence += ` ${piece}`;
+  // The mic only writes into the text box. Nothing is sent until the fan presses Ask.
+  function toggleMic() {
+    if (listening) {
+      recognition.current?.stop();
+      return;
     }
-    heard = sentence.trim();
-    clearTimeout(timer);
-    timer = setTimeout(() => rec.stop(), 2000);
-  };
-  rec.onerror = (event) => {
-    if (event.error === 'aborted') heard = '';
-    setNotice(
-      event.error === 'not-allowed'
-        ? 'Microphone permission is blocked. Allow it in your browser, or type instead.'
-        : 'I could not hear that. Try again, or type your question.',
-    );
-  };
-  rec.onend = () => {
-    clearTimeout(timer);
-    setListening(false);
-    if (heard) ask(heard.slice(0, 200), true);
-    heard = '';
-  };
-  recognition.current = rec;
-  setNotice('');
-  setListening(true);
-  rec.start();
-}
+    window.speechSynthesis?.cancel();
+    const rec = new Recognition();
+    rec.lang = 'en-IN';
+    rec.continuous = true; // keep listening through short pauses
+    rec.interimResults = true; // show words while they are spoken
+    const before = text.trim(); // a second tap adds to what is already there
+
+    rec.onresult = (event) => {
+      if (recognition.current !== rec) return;
+      spokenQuestion.current = true;
+      setText(`${before} ${joinPieces(event.results)}`.trim().slice(0, 200));
+    };
+    rec.onerror = (event) => {
+      if (event.error === 'aborted') return;
+      setNotice(
+        event.error === 'not-allowed'
+          ? 'Microphone permission is blocked. Allow it in your browser, or type instead.'
+          : 'I could not hear that. Try again, or type your question.',
+      );
+    };
+    rec.onend = () => setListening(false);
+
+    recognition.current = rec;
+    setNotice('');
+    setListening(true);
+    rec.start();
+  }
 
   return (
     <>
@@ -130,7 +138,7 @@ export default function Ask() {
         ))}
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex gap-2">
+      <form onSubmit={(e) => { e.preventDefault(); ask(text.trim()); }} className="flex gap-2">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -143,10 +151,11 @@ export default function Ask() {
         {Recognition && (
           <button
             type="button"
-            onClick={listen}
-            disabled={busy || listening}
-            aria-label="Ask by voice"
-            className={`rounded-lg border px-4 ${listening ? 'border-lime text-lime' : 'border-line'} disabled:opacity-70`}
+            onClick={toggleMic}
+            disabled={busy}
+            aria-label={listening ? 'Stop listening' : 'Use microphone'}
+            aria-pressed={listening}
+            className={`rounded-lg border px-4 ${listening ? 'border-lime text-lime' : 'border-line'} disabled:opacity-50`}
           >
             <Mic size={20} aria-hidden="true" />
           </button>
@@ -155,7 +164,7 @@ export default function Ask() {
           {busy ? '...' : 'Ask'}
         </button>
       </form>
-      <p role="status" className="mt-2 text-sm text-lavender">{listening ? 'Listening... ask your question.' : notice}</p>
+      <p role="status" className="mt-2 text-sm text-lavender">{listening ? 'Listening... tap the mic when you finish, then press Ask.' : notice}</p>
     </>
   );
 }
