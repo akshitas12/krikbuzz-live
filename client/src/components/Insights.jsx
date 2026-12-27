@@ -115,7 +115,7 @@ export default function Insights({ lastSeq }) {
 
   return (
     <>
-      <section className={card}>
+      <section className={`${card} relative z-10`}>
         <h3 className="font-display font-bold">Win probability (estimate)</h3>
         <p className="my-2 text-sm">{TEAMS[0]} {now}% · {TEAMS[1]} {100 - now}%</p>
         <div
