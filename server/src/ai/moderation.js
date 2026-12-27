@@ -1,6 +1,14 @@
 import { askGemini } from './gemini.js';
 
 const BLOCKED = /\b(f+u+c+k+\w*|b+i+t+c+h+\w*|bastards?|assholes?|idiots?|morons?)\b/i;
+// Personal attacks and threats, so they are blocked even when the AI cannot be reached
+const ATTACKS = [
+  /\b(you|u)( ?['’]?re| are| r)?( so| such)?( a| an)? (worthless|useless|pathetic|stupid|dumb|ugly|garbage|trash|loser)\b/i,
+  /\bnobody (wants|likes|needs) (you|u)\b/i,
+  /\b(you|u)( ?['’]?re| are| r) not (needed|wanted|welcome)\b/i,
+  /\b(kill yourself|kys|go (and )?die|i(['’]?ll| will) kill (you|u))\b/i,
+  /\b(chutiy\w*|madarchod|be?h?enchod|bhosdi\w*|gandu|harami)\b/i,
+];
 const TIMEOUT_MS = 2500;
 
 // Catches simple disguises such as 1d10t or f@ck
@@ -16,7 +24,8 @@ Reply with JSON: {"abusive": true or false}`;
 
 // reviewed=false means only the local filter has checked the message
 export async function moderate(text) {
-  if (BLOCKED.test(normalise(text))) return { allowed: false, source: 'filter' };
+  const clean = normalise(text);
+  if ([BLOCKED, ...ATTACKS].some((rule) => rule.test(clean))) return { allowed: false, source: 'filter' };
   if (!process.env.GEMINI_API_KEY) return { allowed: true, reviewed: false };
 
   try {

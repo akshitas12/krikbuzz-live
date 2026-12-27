@@ -30,7 +30,7 @@ export function inningsFacts(team, balls) {
     highlights: [
       `Top scorer: ${batter.name}, ${batter.runs} from ${batter.balls} balls`,
       `Best bowler: ${bowler.name}, ${bowler.wickets} for ${bowler.runs}`,
-      `Most impactful over: over ${bigOver.over}, ${bigOver.runs} runs and ${bigOver.wickets} wickets`,
+      `Most impactful over: over ${bigOver.over}, ${bigOver.runs} runs and ${bigOver.wickets} ${bigOver.wickets === 1 ? 'wicket' : 'wickets'}`,
     ],
   };
 }
