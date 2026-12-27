@@ -44,3 +44,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request));
   }
 });
+
+// Wicket alerts: shown even when the website is closed
+self.addEventListener('push', (event) => {
+  const { title, body } = event.data.json();
+  event.waitUntil(
+    self.registration.showNotification(title, { body, icon: '/icon-192.png', tag: 'wicket', renotify: true }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow('/match'));
+});

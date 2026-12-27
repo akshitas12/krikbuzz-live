@@ -6,6 +6,7 @@ import { formatBall } from './format.js';
 import { generateDelivery } from './outcome.js';
 import { TEAMS } from './teams.js';
 import { settleOver, voidOpenPredictions } from '../services/settle.js';
+import { notifyWicket } from '../services/notify.js';
 
 const MIN_GAP_MS = 2000;
 
@@ -112,7 +113,11 @@ export async function playNextBall(matchId, { force = false } = {}) {
   // Publish only after the ball is safely saved
     if (saved) {
     publishBall(formatBall(saved));
-    afterBall(saved); // AI work runs in the background and never delays the score
+    afterBall(saved);
+    
+        if (saved.wicketType && matchId === 'demo') {
+      notifyWicket(saved).catch((error) => console.error('Wicket alert failed:', error.message));
+    }// AI work runs in the background and never delays the score
   }
   return saved;
 }

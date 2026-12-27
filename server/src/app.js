@@ -6,6 +6,7 @@ import authRoutes from './routes/auth.js';
 import matchRoutes from './routes/matches.js';
 import predictionRoutes from './routes/predictions.js';
 import fanZoneRoutes from './routes/fanzone.js';
+import pushRoutes from './routes/push.js';
 
 const app = express();
 app.set('trust proxy', 1); // Render sits in front of us, so read the visitor's real address
@@ -23,6 +24,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/push', pushRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/matches', predictionRoutes);
 app.use('/api/matches', fanZoneRoutes);

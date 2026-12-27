@@ -6,6 +6,7 @@ import Scoreboard from '../components/Scoreboard';
 import Scorecard from '../components/Scorecard';
 import State from '../components/State';
 import Summary from '../components/Summary';
+import WicketAlerts from '../components/WicketAlerts';
 import { useScorecard } from '../hooks/useScorecard';
 import { saveScore } from '../offline';
 import { useLiveMatch } from '../realtime/useLiveMatch';
@@ -30,6 +31,7 @@ export default function MatchCentre() {
       </div>
       <Scoreboard ball={balls.at(-1)} status={status} />
       <Crease innings={innings?.at(-1)} />
+      <WicketAlerts />
 
       <h2 className="mt-6 mb-2 font-display font-bold">Last six balls</h2>
       <ul className="flex gap-2">
