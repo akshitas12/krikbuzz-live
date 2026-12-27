@@ -7,11 +7,23 @@ import matchRoutes from './routes/matches.js';
 import predictionRoutes from './routes/predictions.js';
 import fanZoneRoutes from './routes/fanzone.js';
 import pushRoutes from './routes/push.js';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const app = express();
 app.set('trust proxy', 1); // Render sits in front of us, so read the visitor's real address
-
+// When the website has been built, this server delivers it too
+const site = fileURLToPath(new URL('../../client/dist', import.meta.url));
+if (existsSync(site)) {
+  app.use(express.static(site));
+  // Pages such as /ask are handled by React, so send them index.html
+  app.get('/{*page}', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile('index.html', { root: site });
+  });
+}
 app.disable('x-powered-by'); // do not advertise which framework we use
+
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   next();

@@ -14,8 +14,9 @@ export function attachHub(server) {
     server,
     path: '/ws',
     maxPayload: 1024,
-    // Browsers send an Origin header; only our website may connect from a browser
-    verifyClient: ({ origin }) => !origin || origin === process.env.CLIENT_ORIGIN,
+    // Only our own websites may connect from a browser
+verifyClient: ({ origin }) =>
+  !origin || [process.env.CLIENT_ORIGIN, process.env.RENDER_EXTERNAL_URL].includes(origin),
   });
 
   function send(client, data) {
